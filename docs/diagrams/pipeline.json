@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "From a chapter PDF to a storyboard",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1080,
+      560
+    ]
+  },
+  "stages": [
+    {
+      "label": "Input"
+    },
+    {
+      "label": "Read"
+    },
+    {
+      "label": "Clean"
+    },
+    {
+      "label": "Understand"
+    },
+    {
+      "label": "Storyboard"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "pdf",
+      "type": "external",
+      "label": "Chapter PDF",
+      "sublabel": "upload or sample",
+      "stage": 0,
+      "row": 1
+    },
+    {
+      "id": "blocks",
+      "type": "database",
+      "label": "Block table",
+      "sublabel": "PyMuPDF + pandas",
+      "stage": 1,
+      "row": 1,
+      "tag": "library"
+    },
+    {
+      "id": "clean",
+      "type": "backend",
+      "label": "Clean + order",
+      "sublabel": "headers, columns",
+      "stage": 2,
+      "row": 1,
+      "tag": "ours"
+    },
+    {
+      "id": "topics",
+      "type": "backend",
+      "label": "Topics",
+      "sublabel": "headings, sections",
+      "stage": 3,
+      "row": 0,
+      "tag": "ours"
+    },
+    {
+      "id": "terms",
+      "type": "backend",
+      "label": "Key terms",
+      "sublabel": "TF-IDF by hand",
+      "stage": 3,
+      "row": 2,
+      "tag": "ours"
+    },
+    {
+      "id": "board",
+      "type": "frontend",
+      "label": "Storyboard",
+      "sublabel": "scenes + narration",
+      "stage": 4,
+      "row": 1,
+      "tag": "editable"
+    }
+  ],
+  "flows": [
+    {
+      "id": "spans",
+      "from": "pdf",
+      "to": "blocks",
+      "label": "text spans",
+      "variant": "emphasis"
+    },
+    {
+      "id": "rows",
+      "from": "blocks",
+      "to": "clean",
+      "label": "blocks",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sections",
+      "from": "clean",
+      "to": "topics",
+      "label": "sections"
+    },
+    {
+      "id": "words",
+      "from": "clean",
+      "to": "terms",
+      "label": "words"
+    },
+    {
+      "id": "sentences",
+      "from": "topics",
+      "to": "board",
+      "label": "sentences"
+    },
+    {
+      "id": "labels",
+      "from": "terms",
+      "to": "board",
+      "label": "labels"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Libraries",
+      "items": [
+        "PyMuPDF reads text spans",
+        "pandas holds the block table"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Ours (re, math, Counter)",
+      "items": [
+        "Headers, footers, reading order",
+        "Headings, topics, key terms",
+        "Narration, visuals, timing"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Checks",
+      "items": [
+        "Coverage of the book's key terms",
+        "SRT captions from scene lengths"
+      ]
+    }
+  ]
+}

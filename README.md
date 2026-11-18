@@ -2,22 +2,25 @@
 
 CPE 551 group project. Upload a textbook chapter as a PDF. The app finds its topics and key terms, builds a scene-by-scene storyboard you can edit, and sends that storyboard to [Cutscene](https://cutscene.dev), which animates, narrates and renders the video.
 
+![The storyboard page, with the sample chapter loaded](docs/images/app-storyboard.png)
+
 ## How it fits together
 
-```
-Streamlit frontend  --HTTP/JSON-->  Django backend  --MCP-->  Cutscene (renders the film)
-  frontend/app.py                   backend/explainer/
-                                       pipeline.py   our PDF processing
-                                       storage.py    MongoDB (pymongo)
-                                       cutscene.py   MCP client
-                                       views.py      the JSON API
-```
+![Architecture: browser, Streamlit, Django API, MongoDB, our processing, Cutscene](docs/images/architecture.png)
 
 - **Frontend** (`frontend/app.py`): Streamlit. It draws the pages and calls the backend. It does no processing itself.
 - **Backend** (`backend/`): Django, used as a plain JSON API with no ORM or admin. It reads the PDF, builds the storyboard, saves projects and talks to Cutscene.
 - **Processing** (`backend/explainer/pipeline.py`): our own code. PyMuPDF only reads the text spans and pandas holds the block table. Everything else is written with the standard library (`re`, `math`, `Counter`): removing headers and footers, reading order, telling headings from paragraphs, splitting topics, scoring key terms (TF-IDF written by hand), picking narration sentences, choosing visuals, timing scenes, coverage and SRT captions.
 - **Storage** (`backend/explainer/storage.py`): MongoDB, with one document per project. Without `MONGODB_URI` it falls back to an in-memory stand-in, so the app runs before MongoDB is set up.
 - **Video** (`backend/explainer/cutscene.py`): Cutscene's MCP server, called with the official `mcp` Python SDK in this order: `create_video` → `submit_answers` → `start_video` → `get_status`. Only the storyboard text is sent, never the PDF.
+
+## What happens to the PDF
+
+![Data flow: chapter PDF, block table, clean and order, topics and key terms, storyboard](docs/images/pipeline.png)
+
+PyMuPDF reads the text and pandas holds the table of blocks. We wrote everything after that. You edit the storyboard that comes out before anything is rendered:
+
+![Editing the storyboard and making the video](docs/images/app-make-video.png)
 
 ## Run it
 
@@ -66,6 +69,12 @@ Click **Sign in to Cutscene** in the app's sidebar, sign in with your email on t
 | GET | `/api/projects/<id>/render/<job_id>` | render status, and the video link when it's done |
 | POST | `/api/cutscene/sign-in`, `/api/cutscene/sign-in/check` | Cutscene browser sign-in |
 
+## How we work as a team
+
+![Team workflow: the lead plans, GitHub holds the issue, the ticket taker takes it and writes the class, a PR goes back for review and merge](docs/images/team.png)
+
+Shiv leads: he writes directives and tickets as GitHub issues, and reviews and merges every PR. Tejas and Juhi take tickets. Each ticket names one small Python class that the person writes by hand. Their agent writes the tests first and gives hints, but doesn't write that class. `python tools/team.py status` shows what's waiting for you. The full rules are in [AGENTS.md](AGENTS.md).
+
 ## Tests
 
 ```bash
@@ -77,6 +86,10 @@ The tests run the pipeline on the sample chapter and exercise the API end to end
 ## Who wrote what
 
 The processing in `pipeline.py` is ours. The libraries only read the PDF (PyMuPDF), hold tables (pandas), serve HTTP (Django), store documents (pymongo) and speak MCP (`mcp`). Per the professor, the Streamlit frontend was built with AI.
+
+## Diagrams
+
+The diagrams are made with [Archify](https://github.com/tt-a1i/archify) from the JSON files in `docs/diagrams/`. Edit the JSON, then render and export it as PNG into `docs/images/`.
 
 ## Sample data
 
