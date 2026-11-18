@@ -1,0 +1,232 @@
+"""PDF-to-Video Explainer: the Streamlit frontend.
+
+Run the backend first (python backend/manage.py runserver 8000), then:  streamlit run frontend/app.py
+All the processing happens in the Django backend; this file only draws the pages and calls its JSON API.
+Set BACKEND_URL if the backend is not on http://127.0.0.1:8000.
+"""
+import json
+import os
+from datetime import datetime
+
+import pandas as pd
+import requests
+import streamlit as st
+
+BACKEND = os.environ.get("BACKEND_URL", "http://127.0.0.1:8000").rstrip("/") + "/api"
+VISUAL_TYPES = ["title_card", "process_flow", "comparison", "equation", "labeled_diagram", "chart", "text_card"]
+SCENE_COLUMNS = ["scene", "concept", "visual_type", "duration_sec", "narration", "key_terms", "page"]
+
+st.set_page_config(page_title="PDF-to-Video Explainer", page_icon="🎬", layout="wide")
+
+
+# ---- talking to the backend ----
+
+def api(method, path, **kwargs):
+    """Call the backend. Returns the JSON reply, or shows the backend's error and returns None."""
+    try:
+        reply = requests.request(method, BACKEND + path, timeout=kwargs.pop("timeout", 120), **kwargs)
+    except requests.ConnectionError:
+        st.error(f"Can't reach the backend at {BACKEND}. Start it with `python backend/manage.py runserver 8000`.")
+        st.stop()
+    body = reply.json() if reply.headers.get("content-type", "").startswith("application/json") else {}
+    if not reply.ok:
+        st.error(body.get("error", f"Backend error {reply.status_code}"))
+        return None
+    return body
+
+
+def open_project(project):
+    st.session_state.project = project
+    st.session_state.report = project["report"]
+    st.session_state.saved_scenes = project["storyboard"]
+
+
+def scenes_of(table):
+    """The editor's table as plain dicts, the way the backend stores them (so we can tell when it changed)."""
+    return json.loads(table[SCENE_COLUMNS].to_json(orient="records"))
+
+
+def minutes(seconds):
+    seconds = int(round(seconds))
+    return f"{seconds // 60}:{seconds % 60:02}"
+
+
+# ---- sidebar: backend status, Cutscene sign-in, past projects ----
+
+health = api("GET", "/health")
+with st.sidebar:
+    st.header("Status")
+    st.caption(f"Backend: `{BACKEND}`  \nStorage: {health['storage']}")
+    if health["cutscene_signed_in"]:
+        st.success("Signed in to Cutscene", icon="✅")
+    else:
+        st.warning("Not signed in to Cutscene. You can build storyboards, but you need to sign in to render.")
+        if st.button("Sign in to Cutscene", width="stretch"):
+            st.session_state.sign_in = api("POST", "/cutscene/sign-in")
+        device = st.session_state.get("sign_in")
+        if device:
+            st.link_button("Open the sign-in page", device["sign_in_url"], width="stretch")
+            st.caption(f"The page will show the code **{device['user_code']}**. Sign in with your email there, "
+                       "then come back here.")
+            if st.button("I've signed in", type="primary", width="stretch"):
+                check = api("POST", "/cutscene/sign-in/check", json={"device_code": device["device_code"]})
+                if check and check.get("signed_in"):
+                    del st.session_state.sign_in
+                    st.rerun()
+                elif check and check.get("pending"):
+                    st.info("Not yet: finish signing in on the page first.")
+                elif check:
+                    st.error(check["error"])
+
+    st.header("Projects")
+    if st.button("➕ New project", width="stretch"):
+        for key in ("project", "report", "saved_scenes"):
+            st.session_state.pop(key, None)
+        st.rerun()
+    past = api("GET", "/projects")["projects"]
+    for p in past:
+        when = datetime.fromtimestamp(p["created"]).strftime("%b %d, %H:%M")
+        current = st.session_state.get("project", {}).get("id") == p["id"]
+        label = f"{'▶ ' if current else ''}{p['title']} · {when}" + (f" · 🎬 {p['renders']}" if p["renders"] else "")
+        if st.button(label, key=f"open_{p['id']}", width="stretch"):
+            open_project(api("GET", f"/projects/{p['id']}"))
+            st.rerun()
+    if not past:
+        st.caption("No projects yet.")
+
+
+st.title("PDF-to-Video Explainer")
+st.caption("Turn a chapter into a short narrated explainer. Review every scene before anything is rendered.")
+
+# ---- 1. source document ----
+
+if "project" not in st.session_state:
+    st.subheader("1. Source document")
+    left, right = st.columns([2, 1])
+    upload = left.file_uploader("Choose a PDF", type="pdf")
+    terms = left.file_uploader("Optional: the book's key terms as a CSV with a `term` column, to score coverage",
+                               type="csv")
+    title = right.text_input("Video title", "Photosynthesis")
+    source = right.text_input("Source credit", placeholder="Book, chapter, license")
+    a, b = right.columns(2)
+    read = a.button("Read PDF", type="primary", disabled=upload is None, width="stretch")
+    sample = b.button("Use the sample", width="stretch",
+                      help="OpenStax Concepts of Biology, Chapter 5 (Photosynthesis), with its key terms")
+    if read or sample:
+        files = {}
+        if read:
+            files["pdf"] = (upload.name, upload.getvalue(), "application/pdf")
+        if terms:
+            files["terms"] = (terms.name, terms.getvalue(), "text/csv")
+        with st.spinner("Reading the PDF and building the storyboard..."):
+            made = api("POST", "/projects", data={"title": title, "source": source, "use_sample": "1" if sample else "0"},
+                       files=files or None)
+        if made:
+            open_project(made)
+            st.rerun()
+    st.stop()
+
+project = st.session_state.project
+pid = project["id"]
+st.subheader(f"1. {project['title']}")
+st.caption(f"Source: {project['source']}")
+
+# ---- 2. what we found ----
+
+st.subheader("2. What we found in the PDF")
+stats = project["stats"]
+a, b, c, d = st.columns(4)
+a.metric("Pages read", stats["pages"])
+b.metric("Text blocks", stats["blocks"])
+c.metric("Headings", stats["headings"])
+d.metric("Body font size", f"{stats['body_font_size']:g} pt")
+with st.expander("Block table (after removing headers and footers)"):
+    st.dataframe(pd.DataFrame(project["blocks"]), hide_index=True)
+
+# ---- 3. storyboard ----
+
+st.subheader("3. Storyboard: edit any scene")
+edited = st.data_editor(
+    pd.DataFrame(project["storyboard"])[SCENE_COLUMNS], key=f"editor_{pid}", num_rows="dynamic", hide_index=True,
+    width="stretch",
+    column_config={
+        "scene": st.column_config.NumberColumn("#", width="small", disabled=True),
+        "concept": st.column_config.TextColumn("Concept"),
+        "visual_type": st.column_config.SelectboxColumn("Visual", options=VISUAL_TYPES, required=True),
+        "page": st.column_config.NumberColumn("Page", width="small"),
+        "key_terms": st.column_config.TextColumn("Key terms"),
+        "narration": st.column_config.TextColumn("Narration", width="large"),
+        "duration_sec": st.column_config.NumberColumn("Sec", min_value=3.0, max_value=30.0, step=0.5),
+    })
+if scenes_of(edited) != st.session_state.saved_scenes:  # an edit: save it and get the new numbers back
+    saved = api("PUT", f"/projects/{pid}/storyboard", json={"scenes": scenes_of(edited)})
+    if saved:
+        st.session_state.saved_scenes = scenes_of(edited)
+        st.session_state.report = saved["report"]
+
+report = st.session_state.report
+a, b, c = st.columns(3)
+a.metric("Scenes", report["scenes"])
+b.metric("Length", minutes(report["length_sec"]))
+if report["coverage"]:
+    cov = report["coverage"]
+    total = len(cov["covered"]) + len(cov["missed"])
+    c.metric("Book key terms covered", f"{len(cov['covered'])} of {total}", f"{cov['share']:.0%}", delta_color="off")
+    with st.expander("Key terms we missed"):
+        st.write(", ".join(cov["missed"]) or "None")
+
+save1, save2 = st.columns(2)
+save1.download_button("Save storyboard (JSON)", json.dumps(st.session_state.saved_scenes, indent=2),
+                      "storyboard.json", "application/json")
+save2.download_button("Save captions (SRT)", report["captions_srt"], "captions.srt", "text/plain")
+
+# ---- 4. make the video ----
+
+st.subheader("4. Make the video")
+if report.get("cutscene_preview"):
+    with st.expander("Exactly what we send to Cutscene (text only, never the PDF)"):
+        st.json(report["cutscene_preview"])
+
+a, b, c = st.columns(3)
+model = a.radio("Director", ["opus", "fable"], horizontal=True,
+                format_func={"opus": "Opus (default)", "fable": "Fable (more illustration)"}.get)
+speed = b.radio("Speed", ["quick", "studio"], horizontal=True,
+                format_func={"quick": "Quick (~20-30 min)", "studio": "Studio (~45-60 min)"}.get)
+voice = c.text_input("Narrator voice", "warm, calm, clear voice")
+if not health["cutscene_signed_in"]:
+    st.info("Sign in to Cutscene in the sidebar to render.")
+if st.button("Render video", type="primary", disabled=not health["cutscene_signed_in"]):
+    with st.spinner("Sending the storyboard to Cutscene..."):
+        job = api("POST", f"/projects/{pid}/render", json={"model": model, "speed": speed, "voice": voice})
+    if job:
+        open_project(api("GET", f"/projects/{pid}"))
+        st.rerun()
+
+
+@st.fragment(run_every="30s")
+def renders():
+    """The project's renders, newest first. Re-checks Cutscene every 30 seconds while this page is open."""
+    jobs = sorted(api("GET", f"/projects/{pid}")["jobs"], key=lambda j: j["started"], reverse=True)
+    for job in jobs:
+        with st.container(border=True):
+            started = datetime.fromtimestamp(job["started"]).strftime("%b %d, %H:%M")
+            st.markdown(f"**Render `{job['job_id']}`** · {job['model']}, {job['speed']} · started {started}")
+            if job.get("state") == "completed" and job.get("video_url"):
+                status = job
+            elif not health["cutscene_signed_in"]:
+                status = job
+            else:
+                status = api("GET", f"/projects/{pid}/render/{job['job_id']}") or job
+            state = status.get("state", "unknown")
+            if state == "completed":
+                st.video(status["video_url"])
+                if status.get("page"):
+                    st.link_button("Open the film's page on Cutscene", status["page"])
+            elif state == "failed":
+                st.error(status.get("error", "The render failed."))
+            else:
+                line = f"#{status['position']} in line" if status.get("position") else ""
+                st.info(f"**{state}** {line} {status.get('progress', '')}".strip())
+
+
+renders()

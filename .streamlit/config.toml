@@ -1,0 +1,5 @@
+[server]
+headless = true  # skip the first-run email prompt; open the URL it prints
+
+[browser]
+gatherUsageStats = false

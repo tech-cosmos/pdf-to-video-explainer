@@ -1,0 +1,12 @@
+# frontend
+streamlit>=1.50
+requests>=2.32       # also used by the backend for Cutscene sign-in
+# backend
+django>=5.2
+pandas>=2.2
+pymupdf>=1.26
+pymongo>=4.10
+mongomock>=4.3   # in-memory MongoDB stand-in, used when MONGODB_URI is not set
+mcp>=2.3         # MCP Python SDK: our client for Cutscene
+# tests
+pytest>=8
