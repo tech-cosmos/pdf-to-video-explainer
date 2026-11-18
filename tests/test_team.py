@@ -47,3 +47,13 @@ def test_who_a_directive_is_for():
 def test_done_replies():
     d = directive([], [("juhidixit", "Done: set up, tests pass"), ("tejasnidhankar3-cyber", "on it")])
     assert team.answered_by(d) == {"juhidixit"}
+
+
+def test_meant_for():
+    assert team.meant_for({"body": "**For:** `juhidixit`\n\n## Goal\nx"}) == "juhidixit"
+    assert team.meant_for({"body": "## Goal\nx"}) == ""
+
+
+def test_directive_for_one_person_before_invite_accepted():
+    d = {**directive([], []), "body": "**For:** `juhidixit`\n\nDo the thing."}
+    assert team.is_for(d, "juhidixit") and not team.is_for(d, "tejasnidhankar3-cyber")

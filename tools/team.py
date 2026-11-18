@@ -91,7 +91,7 @@ def answered_by(issue):
 
 def is_for(issue, login):
     """A directive is for you when it names you, or names nobody (then it is for everyone but the lead)."""
-    named = assignees(issue)
+    named = assignees(issue) or [n for n in [meant_for(issue)] if n]
     return login in named if named else login != LEAD
 
 
@@ -105,6 +105,13 @@ def section(body, heading):
     text = match.group(1).strip() if match else ""
     text = re.sub(r"<!--.*?-->", "", text, flags=re.S).strip()
     return "" if text.lower() in ("", "none", "-", "n/a") else text
+
+
+def meant_for(issue):
+    """The login on a ticket's '**For:**' line. The lead writes it so a ticket can name someone who hasn't
+    accepted the repo invite yet (GitHub can only assign collaborators); `take` then assigns it."""
+    match = re.search(r"^\*\*For:\*\*\s*`?([A-Za-z0-9-]+)`?", issue.get("body") or "", re.M)
+    return match.group(1) if match else ""
 
 
 def slug(title):
@@ -131,10 +138,14 @@ def status(hook=False):
     for d in directives:
         lines.append(f"- #{d['number']} {d['title']}\n  {d['body'].strip()[:600]}")
 
-    mine = gh_json("issue", "list", "--label", "ticket", "--state", "open", "--assignee", login,
-                   "--json", "number,title,url")
+    tickets = issues("ticket")
+    mine = [t for t in tickets if login in assignees(t) or (not t["assignees"] and meant_for(t) == login)]
     lines.append(f"\n## Your tickets ({len(mine)})")
-    lines += [f"- #{t['number']} {t['title']}" for t in mine] or ["- none" if lead else "- none assigned yet."]
+    for t in mine:
+        waiting = "" if login in assignees(t) else f" (not taken yet: `python tools/team.py take {t['number']}`)"
+        lines.append(f"- #{t['number']} {t['title']}{waiting}")
+    if not mine:
+        lines.append("- none" if lead else "- none for you yet.")
     current, branch = ticket_of_branch()
     if current:
         lines.append(f"On branch `{branch}`: working on #{current}.")
@@ -149,26 +160,28 @@ def status(hook=False):
             lines.append(f"- #{p['number']} {p['title']}: {state}")
 
     if lead:
-        lines += lead_status(prs)
+        lines += lead_status(prs, tickets)
     if not hook:
         lines.append("\nCommands: status | take N | submit [--i-wrote-it] | done N \"...\"")
     print("\n".join(lines))
 
 
-def lead_status(prs):
+def lead_status(prs, tickets):
     lines = []
     review = [p for p in prs if p["author"]["login"] != LEAD and p["reviewDecision"] != "APPROVED"]
     if review:
         lines.append("\n## PRs to review")
         lines += [f"- #{p['number']} {p['title']} by {name(p['author']['login'])}" for p in review]
     for d in issues("directive"):
-        named = assignees(d) or [login for login in TEAM if login != LEAD]
+        named = assignees(d) or [n for n in [meant_for(d)] if n] or [login for login in TEAM if login != LEAD]
         waiting = [name(n) for n in named if n not in answered_by(d)]
         lines.append(f"- directive #{d['number']} {d['title']}: "
                      + (f"waiting on {', '.join(waiting)}" if waiting else "everyone answered, close it"))
-    for t in issues("ticket"):
+    for t in tickets:
         if not t["assignees"]:
-            lines.append(f"- ticket #{t['number']} {t['title']}: nobody has it")
+            who = meant_for(t)
+            lines.append(f"- ticket #{t['number']} {t['title']}: "
+                         + (f"for {name(who)}, not taken yet" if who else "nobody has it"))
         elif t["comments"] and t["comments"][-1]["author"]["login"] != LEAD:
             lines.append(f"- ticket #{t['number']} {t['title']}: QUESTION from "
                          f"{name(t['comments'][-1]['author']['login'])}: {t['comments'][-1]['body'][:200]}")
@@ -205,11 +218,13 @@ def take(number):
     if "ticket" not in [label["name"] for label in issue["labels"]]:
         raise TeamError(f"#{number} isn't a ticket.")
     others = [a for a in assignees(issue) if a != login]
+    if not others and meant_for(issue) not in ("", login) and login != LEAD:
+        others = [meant_for(issue)]
     if others:
         raise TeamError(f"#{number} belongs to {', '.join(name(o) for o in others)}. Ask the lead.")
-    gh("issue", "edit", str(number), "--add-assignee", "@me")
     if run("git", "status", "--porcelain"):
         raise TeamError("You have uncommitted changes. Commit or put them aside, then run take again.")
+    gh("issue", "edit", str(number), "--add-assignee", "@me")
     branch = f"{number}-{slug(issue['title'])}"
     run("git", "fetch", "origin", "main")
     if run("git", "branch", "--list", branch):
@@ -265,10 +280,19 @@ def done(number, text):
 def new_issue(label, title, to, body):
     if me() != LEAD:
         raise TeamError(f"Only the lead ({LEAD}) opens {label}s. Comment on your ticket to ask for one.")
+    people = [login.strip() for login in (to or "").split(",") if login.strip()]
+    if len(people) == 1:
+        body = f"**For:** `{people[0]}`\n\n{body}"
     args = ["issue", "create", "--label", label, "--title", title, "--body", body]
-    for login in filter(None, (to or "").split(",")):
-        args += ["--assignee", login.strip()]
-    print(gh(*args))
+    try:
+        print(gh(*args, *[a for login in people for a in ("--assignee", login)]))
+    except TeamError as e:
+        if "could not assign" not in str(e):
+            raise
+        print(gh(*args))  # they haven't accepted the invite yet
+        print(f"Not assigned: {', '.join(people)} must accept the repo invite first."
+              + (" The **For:** line routes it meanwhile." if len(people) == 1 else
+                 " It reaches every ticket taker, since it names nobody."))
 
 
 def main():
