@@ -1,0 +1,49 @@
+"""The parts of tools/team.py that don't need GitHub: reading tickets and deciding who a directive is for."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import team  # noqa: E402
+
+TICKET = """## Goal
+Scenes become objects.
+
+## Agent builds
+Wire Scene into storyboard().
+
+## You write by hand
+<!-- One small Python class -->
+A `Scene` class with `__init__`, `to_dict()` and `words()`.
+
+## Folders
+backend/explainer/pipeline.py
+"""
+
+
+def test_section_reads_one_heading_without_comments():
+    assert team.section(TICKET, "You write by hand") == "A `Scene` class with `__init__`, `to_dict()` and `words()`."
+    assert team.section(TICKET, "Folders") == "backend/explainer/pipeline.py"
+    assert team.section("## You write by hand\nNone\n", "You write by hand") == ""
+    assert team.section("no headings", "Goal") == ""
+
+
+def test_slug():
+    assert team.slug("Turn scenes into a Scene class!") == "turn-scenes-into-a-scene-class"
+    assert len(team.slug("x" * 100)) == 40
+
+
+def directive(assigned, replies):
+    return {"assignees": [{"login": a} for a in assigned],
+            "comments": [{"author": {"login": who}, "body": body} for who, body in replies]}
+
+
+def test_who_a_directive_is_for():
+    everyone = directive([], [])
+    assert team.is_for(everyone, "juhidixit") and not team.is_for(everyone, team.LEAD)
+    only_tejas = directive(["tejasnidhankar3-cyber"], [])
+    assert team.is_for(only_tejas, "tejasnidhankar3-cyber") and not team.is_for(only_tejas, "juhidixit")
+
+
+def test_done_replies():
+    d = directive([], [("juhidixit", "Done: set up, tests pass"), ("tejasnidhankar3-cyber", "on it")])
+    assert team.answered_by(d) == {"juhidixit"}
