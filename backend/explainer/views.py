@@ -43,21 +43,21 @@ def clean_scenes(scenes):
 def storyboard_report(project):
     """Everything the frontend shows under the storyboard: length, key-term coverage, captions and the exact
     text that would be sent to Cutscene."""
-    board = pd.DataFrame(project["storyboard"])
+    board = pd.DataFrame(project.storyboard)
     report = {"scenes": len(board), "length_sec": round(float(board["duration_sec"].sum()), 1) if len(board) else 0,
               "captions_srt": pipeline.captions_srt(board) if len(board) else "", "coverage": None}
-    if project["book_terms"] and len(board):
-        covered, missed, share = pipeline.coverage(board, project["book_terms"])
+    if project.book_terms and len(board):
+        covered, missed, share = pipeline.coverage(board, project.book_terms)
         report["coverage"] = {"covered": sorted(covered), "missed": sorted(missed), "share": share}
     if len(board):
-        report["cutscene_preview"] = {"brief": cutscene.brief_text(project["title"], board),
-                                      "answers": cutscene.build_answers(project["title"], board, project["source"])}
+        report["cutscene_preview"] = {"brief": cutscene.brief_text(project.title, board),
+                                      "answers": cutscene.build_answers(project.title, board, project.source)}
     return report
 
 
 def project_json(project):
-    return {"id": project["_id"], **{k: v for k, v in project.items() if k != "_id"},
-            "report": storyboard_report(project)}
+    document = project.to_document()
+    return {"id": document.pop("_id"), **document, "report": storyboard_report(project)}
 
 
 # ---- routes ----------------------------------------------------------------------------------------------------
@@ -141,9 +141,9 @@ def storyboard(request, project_id):
         scenes = json.loads(request.body)["scenes"]
     except (ValueError, KeyError):
         return error('send JSON like {"scenes": [...]}')
-    found["storyboard"] = clean_scenes(scenes)
-    storage.save_storyboard(project_id, found["storyboard"])
-    return JsonResponse({"storyboard": found["storyboard"], "report": storyboard_report(found)})
+    found.storyboard = clean_scenes(scenes)
+    storage.save_storyboard(project_id, found.storyboard)
+    return JsonResponse({"storyboard": found.storyboard, "report": storyboard_report(found)})
 
 
 @csrf_exempt
@@ -157,12 +157,12 @@ def render(request, project_id):
     if not auth:
         return error("not signed in to Cutscene", 401)
     options = json.loads(request.body or "{}")
-    board = pd.DataFrame(found["storyboard"])
+    board = pd.DataFrame(found.storyboard)
     if len(board) < 2:
         return error("the storyboard needs a title card and at least one scene")
     model, speed = options.get("model", "opus"), options.get("speed", "quick")
     try:
-        reply = cutscene.send(found["title"], board, found["source"], auth,
+        reply = cutscene.send(found.title, board, found.source, auth,
                               voice=options.get("voice") or "warm, calm, clear voice", model=model, speed=speed)
     except Exception as e:
         return error(f"Cutscene: {e}", 502)
@@ -175,7 +175,7 @@ def render(request, project_id):
 @require_GET
 def render_status(request, project_id, job_id):
     found = storage.get(project_id)
-    if not found or job_id not in {j["job_id"] for j in found.get("jobs", [])}:
+    if not found or job_id not in {j["job_id"] for j in found.jobs}:
         return error("no such render", 404)
     auth = cutscene.token()
     if not auth:
