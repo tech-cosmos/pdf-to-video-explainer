@@ -40,12 +40,12 @@ def directive(assigned, replies):
 def test_who_a_directive_is_for():
     everyone = directive([], [])
     assert team.is_for(everyone, "juhidixit") and not team.is_for(everyone, team.LEAD)
-    only_tejas = directive(["tejasnidhankar3-cyber"], [])
-    assert team.is_for(only_tejas, "tejasnidhankar3-cyber") and not team.is_for(only_tejas, "juhidixit")
+    only_tejas = directive(["tejasnidhankarofficial-cyber"], [])
+    assert team.is_for(only_tejas, "tejasnidhankarofficial-cyber") and not team.is_for(only_tejas, "juhidixit")
 
 
 def test_done_replies():
-    d = directive([], [("juhidixit", "Done: set up, tests pass"), ("tejasnidhankar3-cyber", "on it")])
+    d = directive([], [("juhidixit", "Done: set up, tests pass"), ("tejasnidhankarofficial-cyber", "on it")])
     assert team.answered_by(d) == {"juhidixit"}
 
 
@@ -56,4 +56,4 @@ def test_meant_for():
 
 def test_directive_for_one_person_before_invite_accepted():
     d = {**directive([], []), "body": "**For:** `juhidixit`\n\nDo the thing."}
-    assert team.is_for(d, "juhidixit") and not team.is_for(d, "tejasnidhankar3-cyber")
+    assert team.is_for(d, "juhidixit") and not team.is_for(d, "tejasnidhankarofficial-cyber")

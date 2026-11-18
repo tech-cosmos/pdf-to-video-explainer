@@ -7,7 +7,7 @@ Everyone:
     python tools/team.py submit              run the tests, push, open the PR for the ticket you're on
     python tools/team.py done 3 "what I did" answer directive #3
 Lead only:
-    python tools/team.py directive "Title" --to juhidixit,tejasnidhankar3-cyber --body "..."
+    python tools/team.py directive "Title" --to juhidixit,tejasnidhankarofficial-cyber --body "..."
     python tools/team.py ticket "Title" --to juhidixit --body-file ticket.md
 Claude Code hooks (see .claude/settings.json):
     status --hook  at session start, and  check  before every message (prints only new directives)
@@ -22,7 +22,7 @@ import time
 from pathlib import Path
 
 LEAD = "tech-cosmos"
-TEAM = {"tech-cosmos": "Shiv", "tejasnidhankar3-cyber": "Tejas", "juhidixit": "Juhi"}
+TEAM = {"tech-cosmos": "Shiv", "tejasnidhankarofficial-cyber": "Tejas", "juhidixit": "Juhi"}
 REPO_DIR = Path(__file__).resolve().parent.parent
 HAND_SECTION = "You write by hand"
 HAND_MARKER = "Hand-written by"

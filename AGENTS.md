@@ -8,7 +8,7 @@ issues, work arrives as PRs, questions go in issue comments.
 | GitHub | Name | Role |
 |---|---|---|
 | `tech-cosmos` | Shiv | **Lead.** Writes directives, opens and assigns tickets, reviews and merges every PR |
-| `tejasnidhankar3-cyber` | Tejas | Ticket taker |
+| `tejasnidhankarofficial-cyber` | Tejas | Ticket taker |
 | `juhidixit` | Juhi | Ticket taker |
 
 Find out who you work for with `gh api user --jq .login`. If it isn't `tech-cosmos`, you work for a ticket
