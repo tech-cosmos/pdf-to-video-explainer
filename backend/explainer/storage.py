@@ -10,10 +10,10 @@ mongomock, an in-memory stand-in with the same API, so the app runs before Mongo
 lost when the backend stops.
 """
 import os
-import secrets
-import time
 
 import pymongo
+
+from .project import Project
 
 _collection = None
 
@@ -36,14 +36,15 @@ def projects():
 
 
 def create(title, source, stats, blocks, storyboard, book_terms):
-    project = {"_id": secrets.token_hex(6), "title": title, "source": source, "created": int(time.time()),
-               "stats": stats, "blocks": blocks, "storyboard": storyboard, "book_terms": book_terms, "jobs": []}
-    projects().insert_one(project)
+    project = Project(title, source, stats, blocks, storyboard, book_terms)
+    projects().insert_one(project.to_document())
     return project
 
 
 def get(project_id):
-    return projects().find_one({"_id": project_id})
+    """The Project with this id, or None."""
+    doc = projects().find_one({"_id": project_id})
+    return Project.from_document(doc) if doc else None
 
 
 def recent(limit=20):
