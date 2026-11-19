@@ -1,3 +1,6 @@
+# Authors: Shivam Raj, Tejas Nidhankar, Juhi Dixit (CPE 551 group project)
+# Date: November 18, 2026
+# Description: pytest setup: makes the backend importable and configures Django for the tests.
 """Makes the backend importable and sets Django up, so tests run with a plain `pytest`."""
 import os
 import sys

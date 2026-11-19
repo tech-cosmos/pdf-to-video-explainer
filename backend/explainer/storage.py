@@ -1,3 +1,6 @@
+# Authors: Shivam Raj, Tejas Nidhankar, Juhi Dixit (CPE 551 group project)
+# Date: November 18, 2026
+# Description: Saves and loads projects (Project objects) in MongoDB through pymongo, with mongomock as a fallback.
 """Where projects are kept: MongoDB, through pymongo.
 
 One document per uploaded PDF:

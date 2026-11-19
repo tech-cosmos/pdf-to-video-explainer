@@ -1,3 +1,6 @@
+# Authors: Shivam Raj, Tejas Nidhankar, Juhi Dixit (CPE 551 group project)
+# Date: November 18, 2026
+# Description: The API routes: projects, storyboard, render, render status and Cutscene sign-in.
 from django.urls import path
 
 from . import views

@@ -1,3 +1,6 @@
+# Authors: Shivam Raj, Tejas Nidhankar, Juhi Dixit (CPE 551 group project)
+# Date: November 18, 2026
+# Description: The JSON API views the Streamlit frontend calls: create, open, edit and delete projects and start renders.
 """The backend's JSON API. The Streamlit frontend calls these; see urls.py for the routes.
 
 Each view is a plain function: read the request, call pipeline / storage / cutscene, answer with JSON.

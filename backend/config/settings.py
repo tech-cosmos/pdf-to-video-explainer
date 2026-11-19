@@ -1,3 +1,6 @@
+# Authors: Shivam Raj, Tejas Nidhankar, Juhi Dixit (CPE 551 group project)
+# Date: November 18, 2026
+# Description: Django settings for the backend: JSON API only (no ORM), the sample PDF and key-terms files.
 """Django settings for the PDF-to-Video Explainer backend.
 
 The backend is a small JSON API: it reads the PDF, builds the storyboard, keeps projects in MongoDB and talks to

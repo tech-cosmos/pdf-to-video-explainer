@@ -1,3 +1,6 @@
+# Authors: Juhi Dixit (CPE 551 group project)
+# Date: November 18, 2026
+# Description: Tests for the Project class: creating it, adding render jobs and saving to and loading from a document.
 """Tests for the Project class (backend/explainer/project.py). Run them with: pytest tests/test_project.py"""
 import time
 
