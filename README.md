@@ -58,7 +58,9 @@ The page goes top to bottom in four steps. Everything up to step 4 works without
    **Show only scenes missing key terms** to find scenes that still need some. Save the storyboard as JSON or
    CSV, or the captions as SRT.
 4. **Make the video.** Pick the director, speed and narrator voice and click **Render video** (needs a Cutscene
-   sign-in, see below).
+   sign-in, see below). The connection to Cutscene's MCP is still being finished, so this section also plays two
+   sample films made with Cutscene (`samples/films/`). They are also on the first page, under
+   **No PDF to hand? Watch sample films made with Cutscene**.
 
 The sidebar shows the backend status and every saved project: click one to open it, **➕ New project** to start
 again, or 🗑 to delete one (it asks first).
@@ -113,4 +115,4 @@ The diagrams are made with [Archify](https://github.com/tt-a1i/archify) from the
 
 ## Sample data
 
-`samples/` holds OpenStax *Concepts of Biology*, Chapter 5 (CC BY 4.0, openstax.org) and its key terms list, which we use as the answer key for coverage.
+`samples/` holds OpenStax *Concepts of Biology*, Chapter 5 (CC BY 4.0, openstax.org) and its key terms list, which we use as the answer key for coverage. `samples/films/` holds two explainer films made with Cutscene, shown in the app as examples of a finished render.
