@@ -1,3 +1,6 @@
+# Authors: Juhi Dixit, Shivam Raj (CPE 551 group project)
+# Date: November 18, 2026
+# Description: The Project class: one uploaded PDF with its blocks, storyboard, key terms and renders.
 # Hand-written by Juhi: __init__ and add_job. latest_job, to_document and from_document were written by Claude
 # at Juhi's request, so the "I wrote it by hand" box on the PR is not ticked.
 import secrets

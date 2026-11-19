@@ -26,7 +26,7 @@ MongoDB is optional: without `MONGODB_URI` the backend uses an in-memory stand-i
 - [x] Runs from a fresh clone following the README (`pip install -r requirements.txt`, `pytest`: 46 passed)
 - [x] Reads and stores data in a meaningful way: PDF -> block table (PyMuPDF + pandas) -> storyboard; projects saved in MongoDB
 - [x] A limited set of interactions that use the data, with output (upload or sample, edit the storyboard, open past projects)
-- [ ] Comments as directed: headers are in `frontend/app.py` and the pipeline, Cutscene, test and tool files (#24); the backend config, API and storage files are still open (#23)
+- [x] Comments as directed: every .py file starts with an Authors / Date / Description header (#23, #24), with docstrings on the functions
 - [x] Meaningful variable names
 
 ### General requirements (pages 1-2)
@@ -41,4 +41,4 @@ MongoDB is optional: without `MONGODB_URI` the backend uses an in-memory stand-i
 - [x] Clear instructions on how to use the program (README)
 
 ## Open items
-1. Header comments in the backend config, API and storage files (#23).
+None.

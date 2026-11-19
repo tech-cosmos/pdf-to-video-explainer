@@ -1,7 +1,8 @@
+# Authors: Tejas Nidhankar (CPE 551 group project)
+# Date: November 18, 2026
+# Description: The Scene class: one scene of the storyboard (what it shows, what the narrator says, how long it lasts).
 # Written by Claude at Tejas's request (ticket #5), not hand-written, so the "I wrote it by hand" box on the PR
 # is not ticked.
-# Date: 2026-11-18
-# The Scene class: one scene of the storyboard (what it shows, what the narrator says, how long it lasts).
 
 WORDS_PER_SECOND = 2.5  # narration speed, the same as pipeline.WORDS_PER_SECOND
 PAUSE_SEC = 1.5  # extra time at the end of each scene, the same as pipeline.duration()
