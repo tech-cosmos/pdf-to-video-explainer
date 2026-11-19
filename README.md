@@ -24,7 +24,7 @@ PyMuPDF reads the text and pandas holds the table of blocks. We wrote everything
 
 ## Run it
 
-Needs Python 3.11 or newer.
+Needs Python 3.12 or newer.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
