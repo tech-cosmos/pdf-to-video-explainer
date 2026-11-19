@@ -79,7 +79,8 @@ def projects(request):
 
 def create_project(request):
     """POST a PDF (field "pdf") with a title, or use_sample=1 for the bundled OpenStax chapter. An optional CSV
-    with a "term" column ("terms") is the answer key we score coverage against."""
+    with a "term" column ("terms") is the answer key we score coverage against. Optional max_scenes (3-12) and
+    words_per_second (1.5-4.0) set the number of scenes and the narration pace."""
     title = request.POST.get("title", "").strip() or "Untitled"
     if request.POST.get("use_sample") == "1":
         pdf_bytes = settings.SAMPLE_PDF.read_bytes()
@@ -96,6 +97,16 @@ def create_project(request):
         if "term" not in terms.columns:
             return error("the key terms CSV needs a 'term' column")
         book_terms = list(terms["term"].dropna().astype(str))
+    # The two sliders: how many scenes the film has, and how fast the narrator speaks (words per second).
+    try:
+        max_scenes = int(request.POST.get("max_scenes", pipeline.MAX_SCENES))
+        words_per_second = float(request.POST.get("words_per_second", pipeline.WORDS_PER_SECOND))
+    except ValueError:
+        return error("max_scenes must be a whole number and words_per_second a number")
+    if not 3 <= max_scenes <= 12:
+        return error("max_scenes must be between 3 and 12")
+    if not 1.5 <= words_per_second <= 4.0:
+        return error("words_per_second must be between 1.5 and 4.0")
 
     with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as f:
         f.write(pdf_bytes)
@@ -108,7 +119,7 @@ def create_project(request):
     if blocks.empty:
         return error("no text found in that PDF (is it a scan?)")
 
-    board = pipeline.storyboard(blocks, title)
+    board = pipeline.storyboard(blocks, title, max_scenes, words_per_second)
     counts = blocks["block_type"].value_counts()
     stats = {"pages": int(blocks["page"].nunique()), "blocks": len(blocks),
              "headings": int(counts.get("heading", 0)), "body_font_size": float(pipeline.body_font_size(blocks))}
