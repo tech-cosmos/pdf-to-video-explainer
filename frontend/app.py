@@ -141,7 +141,24 @@ b.metric("Text blocks", stats["blocks"])
 c.metric("Headings", stats["headings"])
 d.metric("Body font size", f"{stats['body_font_size']:g} pt")
 with st.expander("Block table (after removing headers and footers)"):
-    st.dataframe(pd.DataFrame(project["blocks"]), hide_index=True)
+    all_blocks = pd.DataFrame(project["blocks"])  # every block the backend read, one row each
+    search_col, type_col = st.columns([2, 1])
+    search_text = search_col.text_input("Search the block text", key="block_search",
+                                        placeholder="e.g. Calvin")  # free-text filter, case-insensitive
+    type_options = ["heading", "paragraph", "list", "caption"]  # the block types the pipeline assigns
+    chosen_types = type_col.multiselect("Block type", type_options, default=type_options, key="block_types")
+    first_page, last_page = int(all_blocks["page"].min()), int(all_blocks["page"].max())  # page range of this PDF
+    if first_page < last_page:
+        page_range = st.slider("Pages", first_page, last_page, (first_page, last_page), key="block_pages")
+    else:
+        page_range = (first_page, last_page)  # one-page PDF: a slider would have nothing to choose
+    # keep only the rows that match all three filters
+    keep = all_blocks["block_type"].isin(chosen_types) & all_blocks["page"].between(*page_range)
+    if search_text.strip():
+        keep &= all_blocks["text"].str.contains(search_text.strip(), case=False, regex=False, na=False)
+    shown_blocks = all_blocks[keep]
+    st.caption(f"{len(shown_blocks)} of {len(all_blocks)} blocks")
+    st.dataframe(shown_blocks, hide_index=True)
 
 # ---- 3. storyboard ----
 
