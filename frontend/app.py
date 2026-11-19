@@ -11,6 +11,7 @@ Set BACKEND_URL if the backend is not on http://127.0.0.1:8000.
 import json
 import os
 from datetime import datetime
+from pathlib import Path
 
 import pandas as pd
 import requests
@@ -19,6 +20,9 @@ import streamlit as st
 BACKEND = os.environ.get("BACKEND_URL", "http://127.0.0.1:8000").rstrip("/") + "/api"
 VISUAL_TYPES = ["title_card", "process_flow", "comparison", "equation", "labeled_diagram", "chart", "text_card"]
 SCENE_COLUMNS = ["scene", "concept", "visual_type", "duration_sec", "narration", "key_terms", "page"]
+FILMS_FOLDER = Path(__file__).resolve().parent.parent / "samples" / "films"  # sample films made with Cutscene
+FILM_TITLES = {"quantum-computers": "How a quantum computer works",
+               "history-of-earth": "The history of Earth in two minutes"}
 
 st.set_page_config(page_title="PDF-to-Video Explainer", page_icon="🎬", layout="wide")
 
@@ -48,6 +52,15 @@ def open_project(project):
 def scenes_of(table):
     """The editor's table as plain dicts, the way the backend stores them (so we can tell when it changed)."""
     return json.loads(table[SCENE_COLUMNS].to_json(orient="records"))
+
+
+def show_sample_films():
+    """Play the sample explainer films in samples/films, side by side, so anyone can see what a render looks like."""
+    films = sorted(FILMS_FOLDER.glob("*.mp4"))
+    columns = st.columns(max(len(films), 1))
+    for column, film in zip(columns, films):
+        column.markdown(f"**{FILM_TITLES.get(film.stem, film.stem.replace('-', ' ').capitalize())}**")
+        column.video(str(film))
 
 
 def minutes(seconds):
@@ -134,6 +147,8 @@ if "project" not in st.session_state:
     read = a.button("Read PDF", type="primary", disabled=upload is None, width="stretch")
     sample = b.button("Use the sample", width="stretch",
                       help="OpenStax Concepts of Biology, Chapter 5 (Photosynthesis), with its key terms")
+    with st.expander("No PDF to hand? Watch sample films made with Cutscene"):
+        show_sample_films()
     if read or sample:
         files = {}
         if read:
@@ -265,6 +280,11 @@ model = a.radio("Director", ["opus", "fable"], horizontal=True,
 speed = b.radio("Speed", ["quick", "studio"], horizontal=True,
                 format_func={"quick": "Quick (~20-30 min)", "studio": "Studio (~45-60 min)"}.get)
 voice = c.text_input("Narrator voice", "warm, calm, clear voice")
+# The Cutscene MCP connection is still being finished, so this section shows the sample films meanwhile.
+st.warning("**Rendering is still being connected.** We are connecting the app to Cutscene's MCP right now, so the "
+           "Render button may not work yet. Until it does, watch the sample films below: they were made with "
+           "Cutscene, the service this app sends the storyboard to.")
+show_sample_films()
 if not health["cutscene_signed_in"]:
     st.info("Sign in to Cutscene in the sidebar to render.")
 if st.button("Render video", type="primary", disabled=not health["cutscene_signed_in"]):
