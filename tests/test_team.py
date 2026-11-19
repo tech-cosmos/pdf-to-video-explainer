@@ -1,3 +1,7 @@
+# Authors: Shivam Raj (CPE 551 group project)
+# Date: November 18, 2026
+# Description: Tests of the parts of tools/team.py that don't need GitHub: reading a ticket's sections and
+#              deciding who a directive is for.
 """The parts of tools/team.py that don't need GitHub: reading tickets and deciding who a directive is for."""
 import sys
 from pathlib import Path

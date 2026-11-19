@@ -1,3 +1,7 @@
+# Authors: Shivam Raj (CPE 551 group project)
+# Date: November 18, 2026
+# Description: Moves a ticket to the next person at set times if nobody has opened a PR for it yet; run by a
+#              GitHub Action during the handoff window.
 """Hand a ticket to the next person if nobody has opened a PR for it by a set time.
 
 The GitHub Action in .github/workflows/handoff.yml runs this every few minutes during the handoff window:

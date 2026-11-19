@@ -1,3 +1,7 @@
+# Authors: Tejas Nidhankar (CPE 551 group project)
+# Date: November 18, 2026
+# Description: Tests of the Scene class: its values, the duration worked out from the narration, word_count(),
+#              to_dict()/from_dict() and __repr__().
 """Tests for the Scene class (backend/explainer/scene.py). Run them with: pytest tests/test_scene.py"""
 from explainer import pipeline
 from explainer.scene import Scene

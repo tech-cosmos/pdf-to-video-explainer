@@ -1,3 +1,7 @@
+# Authors: Shivam Raj (CPE 551 group project)
+# Date: November 18, 2026
+# Description: Client for the Cutscene MCP server: signs in, sends the storyboard as text, starts the render and
+#              polls its status until the video's download link is ready.
 """Send a storyboard to Cutscene (cutscene.dev), which animates, narrates and renders the film.
 
 Cutscene is reached through its MCP server, using the official MCP Python SDK as the client. The flow is

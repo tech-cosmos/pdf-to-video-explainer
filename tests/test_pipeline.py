@@ -1,3 +1,7 @@
+# Authors: Shivam Raj (CPE 551 group project)
+# Date: November 18, 2026
+# Description: Tests of our PDF processing on the sample OpenStax chapter: block types, storyboard, key-term
+#              coverage, narration sentences and captions.
 """Checks our processing on the sample chapter (OpenStax Concepts of Biology, Chapter 5)."""
 import pandas as pd
 from django.conf import settings
