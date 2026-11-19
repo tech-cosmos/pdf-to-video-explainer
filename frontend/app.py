@@ -218,8 +218,16 @@ if report["coverage"]:
 # Preview: the saved storyboard as one card per scene, so the film reads scene by scene. The cards are drawn
 # from saved_scenes, which the editor above updates on every edit, so they follow the table.
 if st.toggle("Preview the scenes as cards", value=True, key=f"preview_{pid}"):
+    # scenes whose key_terms cell is empty or only commas/spaces: the ones that teach no named term yet
+    scenes_missing_terms = [scene for scene in st.session_state.saved_scenes
+                            if not (scene.get("key_terms") or "").replace(",", "").strip()]
+    only_missing = st.checkbox(f"Show only scenes missing key terms ({len(scenes_missing_terms)})",
+                               key=f"only_missing_{pid}")
+    cards_to_show = scenes_missing_terms if only_missing else st.session_state.saved_scenes
+    if only_missing and not cards_to_show:
+        st.success("Every scene has at least one key term.")
     card_columns = st.columns(3)  # a grid of 3 cards per row
-    for index, card_scene in enumerate(st.session_state.saved_scenes):
+    for index, card_scene in enumerate(cards_to_show):
         number = card_scene.get("scene") or index + 1  # a row just added in the editor has no number yet
         concept = card_scene.get("concept") or "Untitled scene"
         visual = card_scene.get("visual_type") or "text_card"
