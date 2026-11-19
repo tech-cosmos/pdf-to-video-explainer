@@ -271,21 +271,24 @@ def duration(narration_text):
 
 # ---- 5. storyboard ----------------------------------------------------------------------------------------
 
-def storyboard(blocks, title):
-    """A title card, then one scene per topic, at most MAX_SCENES in total."""
+def storyboard(blocks, title, max_scenes=MAX_SCENES, words_per_second=WORDS_PER_SECOND):
+    """A title card, then one scene per topic, at most max_scenes in total. Each scene lasts as long as its
+    narration takes at words_per_second, plus a short pause."""
     all_topics = topics(blocks)
     terms = key_terms(all_topics)
-    # The title card has a fixed 4 seconds; every other Scene works its duration out from its narration.
+    # The title card has a fixed 4 seconds; every other scene's length comes from its narration and the pace.
     scenes = [Scene(1, title, "title_card", f"{title}, in about two minutes.", [], int(blocks["page"].min()),
                     duration_sec=4.0)]
     ranked = sorted(range(len(all_topics)), key=lambda i: len(terms[i]) + len(all_topics[i]["text"]) / 2000,
-                    reverse=True)[:MAX_SCENES - 1]
+                    reverse=True)[:max_scenes - 1]
     for i in sorted(ranked):  # keep the book's order
         topic = all_topics[i]
+        line = narration(topic, terms[i])  # what the narrator says in this scene
+        seconds = round(len(line.split()) / words_per_second + 1.5, 1)  # time to say it at the chosen pace
         scenes.append(Scene(
             number=len(scenes) + 1, concept=re.sub(r"^\d+(\.\d+)*\s*", "", topic["section"]),
-            visual_type=visual_type(topic["text"]), narration=narration(topic, terms[i]),
-            key_terms=list(terms[i]), page=topic["page"],
+            visual_type=visual_type(topic["text"]), narration=line,
+            key_terms=list(terms[i]), page=topic["page"], duration_sec=seconds,
         ))
     return pd.DataFrame([s.to_dict() for s in scenes])
 

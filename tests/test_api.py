@@ -37,6 +37,25 @@ def test_bad_upload():
     assert reply.status_code == 400
 
 
+def test_fewer_scenes_and_a_faster_pace():
+    """The two sliders: a smaller max_scenes gives fewer scenes, and a faster pace gives shorter scenes."""
+    client = Client()
+    default = make_sample(client)["storyboard"]
+    small = client.post("/api/projects", {"title": "Photosynthesis", "use_sample": "1", "max_scenes": "4",
+                                          "words_per_second": "4.0"}).json()["storyboard"]
+    assert len(small) == 4 < len(default)
+    same_scene = [s for s in default if s["concept"] == small[1]["concept"]][0]  # one scene both storyboards have
+    assert small[1]["duration_sec"] < same_scene["duration_sec"]
+
+
+def test_slider_values_out_of_range_are_refused():
+    client = Client()
+    for bad in ({"max_scenes": "2"}, {"max_scenes": "13"}, {"words_per_second": "1.0"},
+                {"words_per_second": "4.5"}, {"max_scenes": "many"}):
+        reply = client.post("/api/projects", {"title": "x", "use_sample": "1", **bad})
+        assert reply.status_code == 400, bad
+
+
 def test_render_and_status(monkeypatch):
     sent = {}
     monkeypatch.setattr(cutscene, "token", lambda: "test-token")
