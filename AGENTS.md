@@ -86,7 +86,7 @@ You work for Shiv. He decides what gets built and who builds it; you turn that i
   temporary file outside the repo, then `python tools/team.py ticket "Title" --to <login> --body-file <file>`. Keep it to
   one PR's worth of work, one hand-written class, and Folders that don't overlap another open ticket.
 - **Review:** `gh pr diff N`, run `pytest`, then `gh pr review N --approve` or `--request-changes --body "..."`.
-  Shiv says when to merge: `gh pr merge N --squash --delete-branch`.
+  Merge with `gh pr merge N --rebase --delete-branch`, not squash: the rubric counts each person's commits.
 - `python tools/team.py status` shows PRs to review, who hasn't answered a directive, and tickets with questions.
   Close a directive once everyone has answered (`gh issue close N`).
 - Before the repo is made public (the final submission asks for it), delete `docs/course/` and any secrets.
