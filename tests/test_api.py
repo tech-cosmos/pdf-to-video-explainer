@@ -1,3 +1,7 @@
+# Authors: Shivam Raj, Tejas Nidhankar (CPE 551 group project)
+# Date: November 18, 2026
+# Description: End-to-end tests of the Django JSON API (create, edit, list, render, slider limits), with Cutscene
+#              faked so no real film is ever ordered.
 """The backend's API, end to end, with Cutscene replaced by a fake so no film is ordered."""
 import json
 

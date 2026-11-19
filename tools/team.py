@@ -1,3 +1,7 @@
+# Authors: Shivam Raj (CPE 551 group project)
+# Date: November 18, 2026
+# Description: The team workflow script: shows directives, tickets and PRs, takes a ticket, submits a PR and
+#              answers directives, all through the GitHub CLI.
 """How the team works on this repo: directives and tickets are GitHub issues, and this script reads and
 updates them for you (it calls the GitHub CLI, `gh`). Standard library only, so it runs anywhere.
 

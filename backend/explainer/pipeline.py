@@ -1,3 +1,7 @@
+# Authors: Shivam Raj, Tejas Nidhankar (CPE 551 group project)
+# Date: November 18, 2026
+# Description: Our PDF processing: reads the PDF's text blocks with PyMuPDF, cleans and labels them, splits the
+#              chapter into topics, scores key terms and builds the storyboard of Scene objects.
 """Our data processing for the PDF-to-Video Explainer.
 
 PyMuPDF only hands us the raw text of each page: its blocks, and in each block the spans with their
