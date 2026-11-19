@@ -88,9 +88,24 @@ with st.sidebar:
         when = datetime.fromtimestamp(p["created"]).strftime("%b %d, %H:%M")
         current = st.session_state.get("project", {}).get("id") == p["id"]
         label = f"{'▶ ' if current else ''}{p['title']} · {when}" + (f" · 🎬 {p['renders']}" if p["renders"] else "")
-        if st.button(label, key=f"open_{p['id']}", width="stretch"):
+        open_col, delete_col = st.columns([5, 1])  # project button, then its small delete button
+        if open_col.button(label, key=f"open_{p['id']}", width="stretch"):
             open_project(api("GET", f"/projects/{p['id']}"))
             st.rerun()
+        if delete_col.button("🗑", key=f"delete_{p['id']}", help="Delete this project"):
+            st.session_state.confirm_delete = p["id"]  # remember which project is waiting for a yes
+        if st.session_state.get("confirm_delete") == p["id"]:
+            st.warning(f"Delete '{p['title']}'? This can't be undone.")
+            yes_col, no_col = st.columns(2)
+            if yes_col.button("Delete", key=f"yes_{p['id']}", type="primary", width="stretch"):
+                st.session_state.pop("confirm_delete", None)
+                if api("DELETE", f"/projects/{p['id']}") is not None and current:
+                    for key in ("project", "report", "saved_scenes"):  # the open project is gone: back to New project
+                        st.session_state.pop(key, None)
+                st.rerun()
+            if no_col.button("Cancel", key=f"no_{p['id']}", width="stretch"):
+                st.session_state.pop("confirm_delete", None)
+                st.rerun()
     if not past:
         st.caption("No projects yet.")
 
