@@ -1,3 +1,7 @@
+# Authors: Shivam Raj, Tejas Nidhankar, Juhi Dixit (CPE 551 group project)
+# Date: November 18, 2026
+# Description: Streamlit GUI for the PDF-to-Video Explainer: upload a PDF, explore the blocks it read,
+#              edit the storyboard, and render the video through the backend API.
 """PDF-to-Video Explainer: the Streamlit frontend.
 
 Run the backend first (python backend/manage.py runserver 8000), then:  streamlit run frontend/app.py
