@@ -43,6 +43,26 @@ streamlit run frontend/app.py
 
 If port 8000 is taken, use `BACKEND_PORT=8010 ./run.sh`.
 
+### Using the app
+
+The page goes top to bottom in four steps. Everything up to step 4 works without signing in anywhere.
+
+1. **Source document.** Choose a PDF (or click **Use the sample**). Optionally add the book's key terms as a CSV
+   with a `term` column, to score how many of them the video covers. Set the video title, the source credit,
+   how many **Scenes** the film has (3-12) and the **Narration pace**, then click **Read PDF**.
+2. **What we found in the PDF.** Counts of pages, text blocks and headings. Open the **Block table** to see every
+   block the program read; search the text, filter by block type, or narrow the page range. "N of M blocks"
+   shows how many match.
+3. **Storyboard.** Edit any cell of the scene table (concept, visual type, narration, key terms); length and
+   key-term coverage update as you type. The scene cards below show the film scene by scene; tick
+   **Show only scenes missing key terms** to find scenes that still need some. Save the storyboard as JSON or
+   CSV, or the captions as SRT.
+4. **Make the video.** Pick the director, speed and narrator voice and click **Render video** (needs a Cutscene
+   sign-in, see below).
+
+The sidebar shows the backend status and every saved project: click one to open it, **➕ New project** to start
+again, or 🗑 to delete one (it asks first).
+
 ### MongoDB (optional)
 
 ```bash
