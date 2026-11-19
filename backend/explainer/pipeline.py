@@ -15,6 +15,8 @@ from collections import Counter
 import pandas as pd
 import pymupdf
 
+from .scene import Scene
+
 STOPWORDS = set("""a an the and or but if of to in on at by for with from as is are was were be been being
 this that these those it its into than then there their they them which who whom what when where why how
 can could may might must shall should will would do does did not no nor so such also only very more most
@@ -273,19 +275,19 @@ def storyboard(blocks, title):
     """A title card, then one scene per topic, at most MAX_SCENES in total."""
     all_topics = topics(blocks)
     terms = key_terms(all_topics)
-    scenes = [{"scene": 1, "concept": title, "visual_type": "title_card", "page": int(blocks["page"].min()),
-               "key_terms": "", "narration": f"{title}, in about two minutes.", "duration_sec": 4.0}]
+    # The title card has a fixed 4 seconds; every other Scene works its duration out from its narration.
+    scenes = [Scene(1, title, "title_card", f"{title}, in about two minutes.", [], int(blocks["page"].min()),
+                    duration_sec=4.0)]
     ranked = sorted(range(len(all_topics)), key=lambda i: len(terms[i]) + len(all_topics[i]["text"]) / 2000,
                     reverse=True)[:MAX_SCENES - 1]
     for i in sorted(ranked):  # keep the book's order
         topic = all_topics[i]
-        line = narration(topic, terms[i])
-        scenes.append({
-            "scene": len(scenes) + 1, "concept": re.sub(r"^\d+(\.\d+)*\s*", "", topic["section"]),
-            "visual_type": visual_type(topic["text"]), "page": topic["page"],
-            "key_terms": ", ".join(terms[i]), "narration": line, "duration_sec": duration(line),
-        })
-    return pd.DataFrame(scenes)
+        scenes.append(Scene(
+            number=len(scenes) + 1, concept=re.sub(r"^\d+(\.\d+)*\s*", "", topic["section"]),
+            visual_type=visual_type(topic["text"]), narration=narration(topic, terms[i]),
+            key_terms=list(terms[i]), page=topic["page"],
+        ))
+    return pd.DataFrame([s.to_dict() for s in scenes])
 
 
 def save_storyboard(scenes, path):
