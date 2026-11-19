@@ -232,10 +232,13 @@ if st.toggle("Preview the scenes as cards", value=True, key=f"preview_{pid}"):
                 st.markdown(" ".join(f":gray-badge[{t.replace('[', '').replace(']', '')}]" for t in terms))
             st.write(card_scene.get("narration") or "_No narration yet._")
 
-save1, save2 = st.columns(2)
+save1, save2, save3 = st.columns(3)
 save1.download_button("Save storyboard (JSON)", json.dumps(st.session_state.saved_scenes, indent=2),
                       "storyboard.json", "application/json")
-save2.download_button("Save captions (SRT)", report["captions_srt"], "captions.srt", "text/plain")
+# the same saved scenes as a spreadsheet, one row per scene, in the table's column order
+storyboard_csv = pd.DataFrame(st.session_state.saved_scenes, columns=SCENE_COLUMNS).to_csv(index=False)
+save2.download_button("Save storyboard (CSV)", storyboard_csv, "storyboard.csv", "text/csv")
+save3.download_button("Save captions (SRT)", report["captions_srt"], "captions.srt", "text/plain")
 
 # ---- 4. make the video ----
 
