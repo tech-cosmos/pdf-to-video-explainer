@@ -123,6 +123,9 @@ if "project" not in st.session_state:
                                type="csv")
     title = right.text_input("Video title", "Photosynthesis")
     source = right.text_input("Source credit", placeholder="Book, chapter, license")
+    max_scenes = right.slider("Scenes", 3, 12, 8, help="How many scenes the film has, the title card included")
+    words_per_second = right.slider("Narration pace (words per second)", 1.5, 4.0, 2.5, step=0.1,
+                                    help="Faster narration makes every scene shorter. 2.5 is a calm pace.")
     a, b = right.columns(2)
     read = a.button("Read PDF", type="primary", disabled=upload is None, width="stretch")
     sample = b.button("Use the sample", width="stretch",
@@ -134,7 +137,8 @@ if "project" not in st.session_state:
         if terms:
             files["terms"] = (terms.name, terms.getvalue(), "text/csv")
         with st.spinner("Reading the PDF and building the storyboard..."):
-            made = api("POST", "/projects", data={"title": title, "source": source, "use_sample": "1" if sample else "0"},
+            made = api("POST", "/projects", data={"title": title, "source": source, "use_sample": "1" if sample else "0",
+                             "max_scenes": max_scenes, "words_per_second": words_per_second},
                        files=files or None)
         if made:
             open_project(made)
