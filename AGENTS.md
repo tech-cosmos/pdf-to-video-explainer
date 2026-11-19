@@ -70,6 +70,7 @@ code a classmate can read beats short code.
 | `backend/explainer/views.py`, `urls.py` | The Django JSON API |
 | `tests/` | pytest. Cutscene is always faked: tests must never order a real film |
 | `tools/team.py` | This workflow |
+| `docs/course/course-project.pdf` | **The professor's requirements and rubric.** They win over everything in this file |
 
 Rendering a real film costs money. Never start one (the Render button or `/render`) unless the person asks
 for it in the chat.
@@ -88,3 +89,4 @@ You work for Shiv. He decides what gets built and who builds it; you turn that i
   Shiv says when to merge: `gh pr merge N --squash --delete-branch`.
 - `python tools/team.py status` shows PRs to review, who hasn't answered a directive, and tickets with questions.
   Close a directive once everyone has answered (`gh issue close N`).
+- Before the repo is made public (the final submission asks for it), delete `docs/course/` and any secrets.

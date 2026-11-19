@@ -1,0 +1,35 @@
+# Milestone handoff for ticket #8: Juhi until 9:30 pm, then Tejas until 10:30 pm, then Shiv (Eastern time).
+# Runs every 5 minutes from 9:00 to 10:55 pm EST on 2026-11-18 (02:00-03:55 UTC on 11-19). Each run is safe
+# to repeat; it does nothing once a PR says "Closes #8". Delete this file after the submission.
+name: Milestone handoff
+on:
+  schedule:
+    - cron: "*/5 2-3 19 11 *"
+  workflow_dispatch:
+    inputs:
+      now:
+        description: "Pretend it is this ISO time, e.g. 2026-11-18T21:31-05:00 (empty = real time)"
+        required: false
+      dry_run:
+        description: "Only print what would happen"
+        type: boolean
+        default: true
+permissions:
+  issues: write
+  pull-requests: read
+  contents: read
+jobs:
+  handoff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NOW: ${{ inputs.now }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          python3 tools/handoff.py --ticket 8 --first juhidixit \
+            --step 2026-11-18T21:30-05:00=tejasnidhankarofficial-cyber \
+            --step 2026-11-18T22:30-05:00=tech-cosmos \
+            ${NOW:+--now "$NOW"} $([ "$DRY_RUN" = "true" ] && echo --dry-run)
