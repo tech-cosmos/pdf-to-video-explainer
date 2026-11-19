@@ -88,9 +88,24 @@ with st.sidebar:
         when = datetime.fromtimestamp(p["created"]).strftime("%b %d, %H:%M")
         current = st.session_state.get("project", {}).get("id") == p["id"]
         label = f"{'▶ ' if current else ''}{p['title']} · {when}" + (f" · 🎬 {p['renders']}" if p["renders"] else "")
-        if st.button(label, key=f"open_{p['id']}", width="stretch"):
+        open_col, delete_col = st.columns([5, 1])  # project button, then its small delete button
+        if open_col.button(label, key=f"open_{p['id']}", width="stretch"):
             open_project(api("GET", f"/projects/{p['id']}"))
             st.rerun()
+        if delete_col.button("🗑", key=f"delete_{p['id']}", help="Delete this project"):
+            st.session_state.confirm_delete = p["id"]  # remember which project is waiting for a yes
+        if st.session_state.get("confirm_delete") == p["id"]:
+            st.warning(f"Delete '{p['title']}'? This can't be undone.")
+            yes_col, no_col = st.columns(2)
+            if yes_col.button("Delete", key=f"yes_{p['id']}", type="primary", width="stretch"):
+                st.session_state.pop("confirm_delete", None)
+                if api("DELETE", f"/projects/{p['id']}") is not None and current:
+                    for key in ("project", "report", "saved_scenes"):  # the open project is gone: back to New project
+                        st.session_state.pop(key, None)
+                st.rerun()
+            if no_col.button("Cancel", key=f"no_{p['id']}", width="stretch"):
+                st.session_state.pop("confirm_delete", None)
+                st.rerun()
     if not past:
         st.caption("No projects yet.")
 
@@ -141,7 +156,24 @@ b.metric("Text blocks", stats["blocks"])
 c.metric("Headings", stats["headings"])
 d.metric("Body font size", f"{stats['body_font_size']:g} pt")
 with st.expander("Block table (after removing headers and footers)"):
-    st.dataframe(pd.DataFrame(project["blocks"]), hide_index=True)
+    all_blocks = pd.DataFrame(project["blocks"])  # every block the backend read, one row each
+    search_col, type_col = st.columns([2, 1])
+    search_text = search_col.text_input("Search the block text", key="block_search",
+                                        placeholder="e.g. Calvin")  # free-text filter, case-insensitive
+    type_options = ["heading", "paragraph", "list", "caption"]  # the block types the pipeline assigns
+    chosen_types = type_col.multiselect("Block type", type_options, default=type_options, key="block_types")
+    first_page, last_page = int(all_blocks["page"].min()), int(all_blocks["page"].max())  # page range of this PDF
+    if first_page < last_page:
+        page_range = st.slider("Pages", first_page, last_page, (first_page, last_page), key="block_pages")
+    else:
+        page_range = (first_page, last_page)  # one-page PDF: a slider would have nothing to choose
+    # keep only the rows that match all three filters
+    keep = all_blocks["block_type"].isin(chosen_types) & all_blocks["page"].between(*page_range)
+    if search_text.strip():
+        keep &= all_blocks["text"].str.contains(search_text.strip(), case=False, regex=False, na=False)
+    shown_blocks = all_blocks[keep]
+    st.caption(f"{len(shown_blocks)} of {len(all_blocks)} blocks")
+    st.dataframe(shown_blocks, hide_index=True)
 
 # ---- 3. storyboard ----
 
