@@ -71,6 +71,7 @@ code a classmate can read beats short code.
 | `tests/` | pytest. Cutscene is always faked: tests must never order a real film |
 | `tools/team.py` | This workflow |
 | `docs/course/course-project.pdf` | **The professor's requirements and rubric.** They win over everything in this file |
+| `docs/course/poster-and-video.md` | **What the professor wants for the final video and the poster** (due the 9th). Template, design handout and his class notes sit next to it |
 
 Rendering a real film costs money. Never start one (the Render button or `/render`) unless the person asks
 for it in the chat.
