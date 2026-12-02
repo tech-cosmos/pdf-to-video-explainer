@@ -4,21 +4,33 @@ Sources, all in this folder:
 - `professor-notes-2026-11-20.md`: what the professor said in class on 2026-11-20 (summary and transcript).
 - `poster-template.pptx`: the official template. Slide 1 has the instructions and slide 2 is the poster.
 - `poster-design-handout.pdf`: the design handout (UC Davis Undergraduate Research Center).
+- `video-presentation.pdf`: the professor's handout for the video (length, the two parts, rubric).
 
-Where these disagree, the professor's notes win, then the template, then the handout.
+For the poster, where these disagree, the professor's notes win, then the template, then the handout. For the
+video, the handout wins over the class notes.
 
 ## Due date
 The video, the poster and everything else for the final is due **on the 9th** (the professor said "the 9th"
 in class on Nov 20, so this should be December 9; check Canvas). The template says no resubmissions after the
 second late day.
 
-## Video
+## Video (10 points)
+From `video-presentation.pdf`, plus what he said in class.
+- **Length: roughly 3-5 minutes, in two parts.** (In class he mentioned "the two minutes", which is the
+  minimum length of the live demo; the handout's 3-5 minutes is what counts.)
+  1. **Advertisement, at least 1 minute.** Persuade people to use the app: name the user's need and how we meet it,
+     and show its best sides (ease of use, speed, looks, what it can do). Our own style: acting, animation,
+     anything but a slide deck. Professional and respectful.
+  2. **Live demonstration, at least 2 minutes.** Run the app live and show **all of its major features**: explain
+     how it works, show input and output. Cut out long waits (a render takes 20-60 minutes).
+- **Every member takes part and speaks for roughly the same time.** Credit everyone at the end.
+- **Never show code**, in either part, and **nothing that looks like a PowerPoint**.
+- **No AI-generated voices.** Gen AI may change how you look for a few seconds, but the voice must be our own. A
+  Cutscene film with its AI narrator can be shown as the app's output, but we narrate the presentation ourselves.
+- Clear audio and readable video. Captions are optional but nice. Free software that adds a watermark is fine.
 - Upload it to YouTube as **Unlisted** (he stressed this) and submit the **link** on Canvas. No .mp4 files.
-- Free software that adds a watermark is fine.
-- A live demo is the right place to show an upload, for example uploading a PDF and watching it turn into a video.
-- He mentioned a **two-minute slot**.
-- Gen AI may change how you look for a few seconds, but **the voice must be our own**. A Cutscene film with its
-  AI narrator can be shown as the app's output, but we narrate the presentation ourselves.
+- Rubric: advertisement 5 (the user's need and how we meet it 2, best aspects 2, style 1); live demo 5 (all the
+  major functionality, live).
 
 ## Python
 Everything should be Python, including the GUI. Streamlit and Dash are what he recommends. Our app is
