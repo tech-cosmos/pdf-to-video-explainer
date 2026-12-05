@@ -295,30 +295,39 @@ if st.button("Render video", type="primary", disabled=not health["cutscene_signe
         st.rerun()
 
 
+# The RenderJob class lives in the backend package; it has no Django parts, so the app can use it directly.
+import sys  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
+from explainer.render_job import RenderJob  # noqa: E402
+
+
 @st.fragment(run_every="30s")
 def renders():
     """The project's renders, newest first. Re-checks Cutscene every 30 seconds while this page is open."""
-    jobs = sorted(api("GET", f"/projects/{pid}")["jobs"], key=lambda j: j["started"], reverse=True)
-    for job in jobs:
+    # Every saved render as a RenderJob (from_dict also opens jobs saved before the class existed)
+    jobs = [RenderJob.from_dict(saved) for saved in api("GET", f"/projects/{pid}")["jobs"]]
+    for job in sorted(jobs, key=lambda j: j.started, reverse=True):
         with st.container(border=True):
-            started = datetime.fromtimestamp(job["started"]).strftime("%b %d, %H:%M")
-            st.markdown(f"**Render `{job['job_id']}`** · {job['model']}, {job['speed']} · started {started}")
-            if job.get("state") == "completed" and job.get("video_url"):
-                status = job
-            elif not health["cutscene_signed_in"]:
-                status = job
+            started = datetime.fromtimestamp(job.started).strftime("%b %d, %H:%M")
+            st.markdown(f"**Render `{job.job_id}`** · {job.model}, {job.speed} · started {started}")
+            # Ask Cutscene for news unless the film is already done, it failed, or we are not signed in
+            if not job.is_done() and not job.failed() and health["cutscene_signed_in"]:
+                reply = api("GET", f"/projects/{pid}/render/{job.job_id}")
+                if reply:
+                    job = RenderJob.from_dict(reply)
+            if job.is_done():
+                st.success(job.summary(), icon="✅")
+                st.video(job.video_url)
+                if job.page:
+                    st.link_button("Open the film's page on Cutscene", job.page)
+            elif job.failed():
+                st.error(job.summary())
             else:
-                status = api("GET", f"/projects/{pid}/render/{job['job_id']}") or job
-            state = status.get("state", "unknown")
-            if state == "completed":
-                st.video(status["video_url"])
-                if status.get("page"):
-                    st.link_button("Open the film's page on Cutscene", status["page"])
-            elif state == "failed":
-                st.error(status.get("error", "The render failed."))
-            else:
-                line = f"#{status['position']} in line" if status.get("position") else ""
-                st.info(f"**{state}** {line} {status.get('progress', '')}".strip())
+                summary_col, time_col = st.columns([3, 1])
+                summary_col.markdown(f"**{job.summary()}**")
+                time_col.caption(f"⏱ {job.elapsed_text()} so far")
+                st.progress(job.percent(), text=job.progress or None)
 
 
 renders()

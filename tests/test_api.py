@@ -80,6 +80,50 @@ def test_render_and_status(monkeypatch):
     assert saved["state"] == "completed" and saved["video_url"] == "https://x/v.mp4"
 
 
+def start_fake_render(monkeypatch, client, status_reply):
+    """Make a sample project and 'render' it with Cutscene faked: send() queues it as #2 in line, and status()
+    answers with status_reply. No real film is ever ordered."""
+    monkeypatch.setattr(cutscene, "token", lambda: "test-token")
+    monkeypatch.setattr(cutscene, "send", lambda *args, **kwargs: {"job_id": "job7", "state": "queued", "position": 2})
+    monkeypatch.setattr(cutscene, "status", lambda job_id, auth: status_reply)
+    project = make_sample(client)
+    job = client.post(f"/api/projects/{project['id']}/render", "{}", content_type="application/json").json()
+    return project, job
+
+
+def test_render_saves_a_render_job(monkeypatch):
+    client = Client()
+    project, job = start_fake_render(monkeypatch, client, {})
+    assert job["state"] == "queued" and job["position"] == 2 and isinstance(job["started"], int)
+    saved = client.get(f"/api/projects/{project['id']}").json()["jobs"][0]
+    assert saved["job_id"] == "job7" and saved["position"] == 2 and saved["progress"] == ""
+
+
+def test_render_status_while_working(monkeypatch):
+    client = Client()
+    project, _ = start_fake_render(monkeypatch, client, {"state": "working", "progress": "42%"})
+    status = client.get(f"/api/projects/{project['id']}/render/job7").json()
+    assert status["state"] == "working" and status["progress"] == "42%"
+    assert status["position"] == 2  # not in the reply, so kept from before
+    saved = client.get(f"/api/projects/{project['id']}").json()["jobs"][0]
+    assert saved["state"] == "working" and saved["progress"] == "42%"
+
+
+def test_render_status_when_failed(monkeypatch):
+    client = Client()
+    project, _ = start_fake_render(monkeypatch, client, {"state": "failed", "error": "out of credits"})
+    status = client.get(f"/api/projects/{project['id']}/render/job7").json()
+    assert status["state"] == "failed" and status["error"] == "out of credits"
+    saved = client.get(f"/api/projects/{project['id']}").json()["jobs"][0]
+    assert saved["error"] == "out of credits"
+
+
+def test_render_status_of_an_unknown_job(monkeypatch):
+    client = Client()
+    project, _ = start_fake_render(monkeypatch, client, {})
+    assert client.get(f"/api/projects/{project['id']}/render/no-such-job").status_code == 404
+
+
 def test_render_needs_sign_in(monkeypatch):
     monkeypatch.setattr(cutscene, "token", lambda: "")
     client = Client()

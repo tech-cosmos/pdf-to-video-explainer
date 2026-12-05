@@ -8,7 +8,6 @@ Each view is a plain function: read the request, call pipeline / storage / cutsc
 import json
 import os
 import tempfile
-import time
 
 import pandas as pd
 from django.conf import settings
@@ -17,6 +16,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from . import cutscene, pipeline, storage
+from .render_job import RenderJob
 
 SCENE_DEFAULTS = {"concept": "", "visual_type": "text_card", "duration_sec": 6.0, "narration": "",
                   "key_terms": "", "page": None}
@@ -180,16 +180,18 @@ def render(request, project_id):
                               voice=options.get("voice") or "warm, calm, clear voice", model=model, speed=speed)
     except Exception as e:
         return error(f"Cutscene: {e}", 502)
-    job = {"job_id": reply["job_id"], "state": reply.get("state", "queued"), "model": model, "speed": speed,
-           "started": int(time.time())}
-    storage.add_job(project_id, job)
-    return JsonResponse({**reply, **job})
+    # A new RenderJob for this film: started now, with the state and queue position Cutscene sent back
+    job = RenderJob(reply["job_id"], model=model, speed=speed)
+    job.update(reply)
+    storage.add_job(project_id, job.to_dict())
+    return JsonResponse({**reply, **job.to_dict()})
 
 
 @require_GET
 def render_status(request, project_id, job_id):
     found = storage.get(project_id)
-    if not found or job_id not in {j["job_id"] for j in found.jobs}:
+    saved = [j for j in found.jobs if j["job_id"] == job_id] if found else []  # the job as it was saved
+    if not saved:
         return error("no such render", 404)
     auth = cutscene.token()
     if not auth:
@@ -198,9 +200,11 @@ def render_status(request, project_id, job_id):
         reply = cutscene.status(job_id, auth)
     except Exception as e:
         return error(f"Cutscene: {e}", 502)
-    keep = {k: reply[k] for k in ("state", "progress", "video_url", "page", "error") if k in reply}
-    storage.update_job(project_id, job_id, keep)
-    return JsonResponse({"job_id": job_id, **reply})
+    # Rebuild the saved job (old saved jobs may lack some keys), bring it up to date and save the new state
+    job = RenderJob.from_dict(saved[0])
+    job.update(reply)
+    storage.update_job(project_id, job_id, {key: getattr(job, key) for key in RenderJob.STATUS_ATTRIBUTES})
+    return JsonResponse(job.to_dict())
 
 
 @csrf_exempt
