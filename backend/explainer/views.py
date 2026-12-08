@@ -16,6 +16,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from . import cutscene, pipeline, storage
+from .document_type import DOCUMENT_TYPES
 from .render_job import RenderJob
 
 SCENE_DEFAULTS = {"concept": "", "visual_type": "text_card", "duration_sec": 6.0, "narration": "",
@@ -81,11 +82,23 @@ def projects(request):
 
 
 def create_project(request):
-    """POST a PDF (field "pdf") with a title, or use_sample=1 for the bundled OpenStax chapter. An optional CSV
+    """POST a PDF (field "pdf") with a title, or use_sample=1 for the bundled OpenStax chapter (use_sample=manual
+    for our sample furniture manual). document_type (textbook, manual or policy) says what kind of document it is,
+    so the storyboard follows it: a manual stops before its warranty and its steps get process visuals. An optional CSV
     with a "term" column ("terms") is the answer key we score coverage against. Optional max_scenes (3-12) and
     words_per_second (1.5-4.0) set the number of scenes and the narration pace."""
     title = request.POST.get("title", "").strip() or "Untitled"
-    if request.POST.get("use_sample") == "1":
+    use_sample = request.POST.get("use_sample", "0")
+    type_name = request.POST.get("document_type", "").strip().lower() or ("manual" if use_sample == "manual" else
+                                                                         "textbook")
+    if type_name not in DOCUMENT_TYPES:
+        return error(f"document_type must be one of: {', '.join(DOCUMENT_TYPES)}")
+    document_type = DOCUMENT_TYPES[type_name]
+    if use_sample == "manual":
+        pdf_bytes = (settings.SAMPLE_PDF.parent / "sample_manual_side_table.pdf").read_bytes()
+        source = "Birch Side Table assembly manual (our own sample, written for this project)"
+        book_terms = []
+    elif use_sample == "1":
         pdf_bytes = settings.SAMPLE_PDF.read_bytes()
         source = settings.SAMPLE_SOURCE
         book_terms = list(pd.read_csv(settings.SAMPLE_TERMS)["term"])
@@ -94,7 +107,7 @@ def create_project(request):
         source = request.POST.get("source", "").strip() or request.FILES["pdf"].name
         book_terms = []
     else:
-        return error("send a PDF in the 'pdf' field, or use_sample=1")
+        return error("send a PDF in the 'pdf' field, or use_sample=1 (or use_sample=manual)")
     if "terms" in request.FILES:
         terms = pd.read_csv(request.FILES["terms"])
         if "term" not in terms.columns:
@@ -114,7 +127,7 @@ def create_project(request):
     with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as f:
         f.write(pdf_bytes)
     try:
-        blocks = pipeline.process_pdf(f.name)
+        blocks = pipeline.process_pdf(f.name, document_type)
     except Exception:  # not really a PDF, damaged or encrypted
         return error("could not read that file as a PDF (is it damaged or password-protected?)")
     finally:
@@ -122,7 +135,7 @@ def create_project(request):
     if blocks.empty:
         return error("no text found in that PDF (is it a scan?)")
 
-    board = pipeline.storyboard(blocks, title, max_scenes, words_per_second)
+    board = pipeline.storyboard(blocks, title, max_scenes, words_per_second, document_type)
     counts = blocks["block_type"].value_counts()
     stats = {"pages": int(blocks["page"].nunique()), "blocks": len(blocks),
              "headings": int(counts.get("heading", 0)), "body_font_size": float(pipeline.body_font_size(blocks))}

@@ -19,6 +19,7 @@ from collections import Counter
 import pandas as pd
 import pymupdf
 
+from .document_type import TEXTBOOK
 from .scene import Scene
 
 STOPWORDS = set("""a an the and or but if of to in on at by for with from as is are was were be been being
@@ -37,7 +38,7 @@ VISUAL_RULES = [
     ("chart", ["percent", "%", "increase", "decrease", "rate", "data"], 2),
 ]
 SKIP_SECTIONS = ("chapter outline", "learning objectives")
-END_MATTER = {"key terms", "chapter summary", "review questions", "critical thinking questions"}
+END_MATTER = set(TEXTBOOK.end_headings)  # the textbook default; each DocumentType has its own end headings
 BOX_LABELS = {"link to learning", "visual connection"}  # side boxes whose text sits right under the label
 TITLED_BOXES = {"everyday connection", "evolution connection", "career connection"}  # the box has its own title
 WORDS_PER_SECOND = 2.5  # a calm narration pace, 150 words a minute
@@ -138,12 +139,13 @@ def block_type(row, body_size):
     return "paragraph"
 
 
-def label_blocks(blocks):
+def label_blocks(blocks, document_type=TEXTBOOK):
     body_size = body_font_size(blocks)
     blocks["block_type"] = blocks.apply(block_type, axis=1, body_size=body_size)
     blocks["word_count"] = blocks["text"].str.split().str.len()
-    # end matter (key terms, summary, questions) restates the chapter, so the story stops at its first heading
-    end = blocks.index[(blocks["block_type"] == "heading") & blocks["text"].str.lower().isin(END_MATTER)]
+    # end matter (a textbook's key terms and questions, a manual's warranty) is not part of the story, so the
+    # story stops at its first heading; the document type says which headings those are
+    end = blocks.index[(blocks["block_type"] == "heading") & blocks["text"].apply(document_type.is_end_matter)]
     if len(end):
         blocks = blocks.loc[:end[0] - 1].copy()
     # every heading starts a new section; a side box ("EVERYDAY CONNECTION") covers the section right after it
@@ -162,9 +164,9 @@ def label_blocks(blocks):
     return blocks
 
 
-def process_pdf(pdf_path):
+def process_pdf(pdf_path, document_type=TEXTBOOK):
     """PDF -> cleaned, ordered and labelled block table."""
-    return label_blocks(reading_order(drop_headers_footers(read_blocks(pdf_path))))
+    return label_blocks(reading_order(drop_headers_footers(read_blocks(pdf_path))), document_type)
 
 
 # ---- 4. topics, key terms and sentences ----------------------------------------------------------------------
@@ -261,12 +263,15 @@ def narration(topic, terms, max_words=40):
     return " ".join(found[i] for i in sorted(picked))
 
 
-def visual_type(text):
+def visual_type(text, document_type=TEXTBOOK):
+    """The visual our cue-word rules pick, unless the document type sees a step (then a process flow)."""
     low = text.lower()
+    picked = "text_card"
     for kind, cues, needed in VISUAL_RULES:
         if sum(low.count(c) for c in cues) >= needed:
-            return kind
-    return "text_card"
+            picked = kind
+            break
+    return document_type.visual_for(text, picked)
 
 
 def duration(narration_text):
@@ -275,13 +280,14 @@ def duration(narration_text):
 
 # ---- 5. storyboard ----------------------------------------------------------------------------------------
 
-def storyboard(blocks, title, max_scenes=MAX_SCENES, words_per_second=WORDS_PER_SECOND):
+def storyboard(blocks, title, max_scenes=MAX_SCENES, words_per_second=WORDS_PER_SECOND, document_type=TEXTBOOK):
     """A title card, then one scene per topic, at most max_scenes in total. Each scene lasts as long as its
-    narration takes at words_per_second, plus a short pause."""
+    narration takes at words_per_second, plus a short pause. The document type writes the title card and turns
+    steps (a heading like "Step 3: ..." or a paragraph full of step words) into process-flow scenes."""
     all_topics = topics(blocks)
     terms = key_terms(all_topics)
     # The title card has a fixed 4 seconds; every other scene's length comes from its narration and the pace.
-    scenes = [Scene(1, title, "title_card", f"{title}, in about two minutes.", [], int(blocks["page"].min()),
+    scenes = [Scene(1, title, "title_card", document_type.title_line(title), [], int(blocks["page"].min()),
                     duration_sec=4.0)]
     ranked = sorted(range(len(all_topics)), key=lambda i: len(terms[i]) + len(all_topics[i]["text"]) / 2000,
                     reverse=True)[:max_scenes - 1]
@@ -291,7 +297,8 @@ def storyboard(blocks, title, max_scenes=MAX_SCENES, words_per_second=WORDS_PER_
         seconds = round(len(line.split()) / words_per_second + 1.5, 1)  # time to say it at the chosen pace
         scenes.append(Scene(
             number=len(scenes) + 1, concept=re.sub(r"^\d+(\.\d+)*\s*", "", topic["section"]),
-            visual_type=visual_type(topic["text"]), narration=line,
+            visual_type=document_type.visual_for(topic["section"], visual_type(topic["text"], document_type)),
+            narration=line,
             key_terms=list(terms[i]), page=topic["page"], duration_sec=seconds,
         ))
     return pd.DataFrame([s.to_dict() for s in scenes])

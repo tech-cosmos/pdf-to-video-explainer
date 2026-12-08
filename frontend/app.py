@@ -143,21 +143,32 @@ if "project" not in st.session_state:
     max_scenes = right.slider("Scenes", 3, 12, 8, help="How many scenes the film has, the title card included")
     words_per_second = right.slider("Narration pace (words per second)", 1.5, 4.0, 2.5, step=0.1,
                                     help="Faster narration makes every scene shorter. 2.5 is a calm pace.")
+    document_type = right.selectbox(
+        "Document type", ["textbook", "manual", "policy"], format_func=str.capitalize,
+        help="What kind of document this is. A manual stops before its warranty and turns steps into process "
+             "visuals; a textbook stops before its key terms and review questions.")
+    read = right.button("Read PDF", type="primary", disabled=upload is None, width="stretch")
     a, b = right.columns(2)
-    read = a.button("Read PDF", type="primary", disabled=upload is None, width="stretch")
-    sample = b.button("Use the sample", width="stretch",
+    sample = a.button("Use the sample", width="stretch",
                       help="OpenStax Concepts of Biology, Chapter 5 (Photosynthesis), with its key terms")
+    sample_manual = b.button("Use the sample manual", width="stretch",
+                             help="Our own short assembly manual for a birch side table, read as a manual")
     with st.expander("No PDF to hand? Watch sample films made with Cutscene"):
         show_sample_films()
-    if read or sample:
+    if read or sample or sample_manual:
         files = {}
         if read:
             files["pdf"] = (upload.name, upload.getvalue(), "application/pdf")
         if terms:
             files["terms"] = (terms.name, terms.getvalue(), "text/csv")
         with st.spinner("Reading the PDF and building the storyboard..."):
-            made = api("POST", "/projects", data={"title": title, "source": source, "use_sample": "1" if sample else "0",
-                             "max_scenes": max_scenes, "words_per_second": words_per_second},
+            use_sample = "1" if sample else "manual" if sample_manual else "0"
+            if sample_manual:  # the sample manual is always read as a manual, under its own title
+                document_type = "manual"
+                title = "Birch Side Table" if title == "Photosynthesis" else title
+            made = api("POST", "/projects", data={"title": title, "source": source, "use_sample": use_sample,
+                             "max_scenes": max_scenes, "words_per_second": words_per_second,
+                             "document_type": document_type},
                        files=files or None)
         if made:
             open_project(made)
