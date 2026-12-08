@@ -31,3 +31,22 @@ def test_captions_srt_timing():
     srt = pipeline.captions_srt(board)
     assert "1\n00:00:00,000 --> 00:00:04,000\nHello there." in srt
     assert "2\n00:00:04,000 --> 00:01:05,500\nSecond line." in srt
+
+
+def test_sample_manual_reads_as_a_manual():
+    """Our sample manual, read as a manual: "step by step" title card, process flows, no warranty."""
+    from explainer.document_type import MANUAL
+    manual = settings.SAMPLE_PDF.parent / "sample_manual_side_table.pdf"
+    blocks = pipeline.process_pdf(manual, MANUAL)
+    assert not blocks["text"].str.contains("warranty", case=False).any(), "the story should stop before it"
+    board = pipeline.storyboard(blocks, "Birch Side Table", document_type=MANUAL)
+    assert "step by step" in board["narration"].iloc[0]
+    assert (board["visual_type"] == "process_flow").sum() >= 3
+    assert not board["concept"].str.contains("Warranty").any()
+
+
+def test_textbook_is_still_the_default():
+    blocks = pipeline.process_pdf(settings.SAMPLE_PDF)
+    board = pipeline.storyboard(blocks, "Photosynthesis")
+    assert board["narration"].iloc[0] == "Photosynthesis, in about two minutes."
+    assert not blocks["text"].str.lower().isin(pipeline.END_MATTER).any()
