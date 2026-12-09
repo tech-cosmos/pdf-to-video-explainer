@@ -2,7 +2,6 @@
 # Date: December 8, 2026
 # Description: The DocumentType class: what kind of document a PDF is (textbook, manual or policy), where its
 #              story ends, what counts as a step, and how its title card begins.
-# Written by Claude (Juhi's agent) at Juhi's request, not by hand, so the PR's hand-written box is not ticked.
 import re
 
 
