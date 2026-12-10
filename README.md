@@ -108,7 +108,7 @@ The tests run the pipeline on the sample chapter and exercise the API end to end
 
 ## Who wrote what
 
-The processing in `pipeline.py` is ours. The libraries only read the PDF (PyMuPDF), hold tables (pandas), serve HTTP (Django), store documents (pymongo) and speak MCP (`mcp`). Per the professor, the Streamlit frontend was built with AI.
+The processing in `pipeline.py` is the project's own logic. The libraries only read the PDF (PyMuPDF), hold tables (pandas), serve HTTP (Django), store documents (pymongo) and speak MCP (`mcp`).
 
 ## Sample data
 
