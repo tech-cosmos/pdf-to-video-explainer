@@ -291,11 +291,8 @@ model = a.radio("Director", ["opus", "fable"], horizontal=True,
 speed = b.radio("Speed", ["quick", "studio"], horizontal=True,
                 format_func={"quick": "Quick (~20-30 min)", "studio": "Studio (~45-60 min)"}.get)
 voice = c.text_input("Narrator voice", "warm, calm, clear voice")
-# The Cutscene MCP connection is still being finished, so this section shows the sample films meanwhile.
-st.warning("**Rendering is still being connected.** We are connecting the app to Cutscene's MCP right now, so the "
-           "Render button may not work yet. Until it does, watch the sample films below: they were made with "
-           "Cutscene, the service this app sends the storyboard to.")
-show_sample_films()
+with st.expander("What a finished film looks like: sample films made with Cutscene"):
+    show_sample_films()
 if not health["cutscene_signed_in"]:
     st.info("Sign in to Cutscene in the sidebar to render.")
 if st.button("Render video", type="primary", disabled=not health["cutscene_signed_in"]):

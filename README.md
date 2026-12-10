@@ -58,9 +58,10 @@ The page goes top to bottom in four steps. Everything up to step 4 works without
    **Show only scenes missing key terms** to find scenes that still need some. Save the storyboard as JSON or
    CSV, or the captions as SRT.
 4. **Make the video.** Pick the director, speed and narrator voice and click **Render video** (needs a Cutscene
-   sign-in, see below). The connection to Cutscene's MCP is still being finished, so this section also plays two
-   sample films made with Cutscene (`samples/films/`). They are also on the first page, under
-   **No PDF to hand? Watch sample films made with Cutscene**.
+   sign-in, see below). Each render gets a card that shows where it is: queued with its place in line, working
+   with a progress bar and the time so far, then the finished film. To see what a finished film looks like
+   first, open **What a finished film looks like** (two sample films made with Cutscene, in `samples/films/`).
+   They are also on the first page, under **No PDF to hand? Watch sample films made with Cutscene**.
 
 The sidebar shows the backend status and every saved project: click one to open it, **➕ New project** to start
 again, or 🗑 to delete one (it asks first).
