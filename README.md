@@ -96,7 +96,7 @@ Click **Sign in to Cutscene** in the app's sidebar, sign in with your email on t
 
 ![Team workflow: the lead plans, GitHub holds the issue, the ticket taker takes it and writes the class, a PR goes back for review and merge](docs/images/team.png)
 
-Shiv leads: he writes directives and tickets as GitHub issues, and reviews and merges every PR. Tejas and Juhi take tickets. Each ticket names one small Python class that the person writes by hand. Their agent writes the tests first and gives hints, but doesn't write that class. `python tools/team.py status` shows what's waiting for you. The full rules are in [AGENTS.md](AGENTS.md).
+Shiv leads: he writes directives and tickets as GitHub issues, and reviews and merges every PR. Tejas and Juhi take tickets. Each ticket names one small Python class that the person writes by hand. Their agent writes the tests first and gives hints, but doesn't write that class.
 
 ## Tests
 
@@ -109,10 +109,6 @@ The tests run the pipeline on the sample chapter and exercise the API end to end
 ## Who wrote what
 
 The processing in `pipeline.py` is ours. The libraries only read the PDF (PyMuPDF), hold tables (pandas), serve HTTP (Django), store documents (pymongo) and speak MCP (`mcp`). Per the professor, the Streamlit frontend was built with AI.
-
-## Diagrams
-
-The diagrams are made with [Archify](https://github.com/tt-a1i/archify) from the JSON files in `docs/diagrams/`. Edit the JSON, then render and export it as PNG into `docs/images/`.
 
 ## Sample data
 
